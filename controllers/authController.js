@@ -1,5 +1,11 @@
+const { promisify } = require('util');
 const User = require('../models/user');
 const jwt = require('jsonwebtoken');
+
+const signToken = (id) =>
+  jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN,
+  });
 
 exports.signup = async (req, res) => {
   try {
@@ -8,9 +14,7 @@ exports.signup = async (req, res) => {
       email: req.body.email,
       password: req.body.password,
     });
-    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES_IN,
-    });
+    const token = signToken(newUser._id);
 
     // Never return the password (hash) in the response.
     const user = newUser.toObject();
@@ -24,7 +28,7 @@ exports.signup = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(404).json({
+    res.status(400).json({
       status: 'fail',
       message: error.message,
     });
@@ -41,7 +45,10 @@ exports.login = async (req, res) => {
         message: 'Please provide email and password!',
       });
     }
-    const user = await User.findOne({ email }).select('+password');
+
+    const user = await User.findOne({ email: email.toLowerCase() }).select(
+      '+password',
+    );
 
     if (!user || !(await user.comparePassword(password, user.password))) {
       return res.status(401).json({
@@ -50,17 +57,59 @@ exports.login = async (req, res) => {
       });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES_IN,
-    });
+    const token = signToken(user._id);
+
+    const userObj = user.toObject();
+    delete userObj.password;
+
     return res.status(200).json({
       status: 'success',
       token,
+      data: {
+        user: userObj,
+      },
     });
   } catch (err) {
-    res.status(404).json({
+    res.status(500).json({
       status: 'error',
       message: err.message,
+    });
+  }
+};
+
+exports.protect = async (req, res, next) => {
+  try {
+    let token;
+    if (
+      req.headers.authorization &&
+      req.headers.authorization.startsWith('Bearer ')
+    ) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (!token) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'You are not logged in. Please log in to get access.',
+      });
+    }
+
+    const decoded = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
+
+    const currentUser = await User.findById(decoded.id);
+    if (!currentUser) {
+      return res.status(401).json({
+        status: 'fail',
+        message: 'The user belonging to this token no longer exists.',
+      });
+    }
+
+    req.user = currentUser;
+    next();
+  } catch (err) {
+    return res.status(401).json({
+      status: 'fail',
+      message: 'Invalid or expired token. Please log in again.',
     });
   }
 };

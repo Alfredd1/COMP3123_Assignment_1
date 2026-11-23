@@ -1,8 +1,12 @@
-import logo from './logo.svg';
 import './App.css';
+import { Outlet } from 'react-router';
 
 function App() {
-  return <p>Hello World!</p>;
+  return (
+    <div>
+      <Outlet />
+    </div>
+  );
 }
 
 export default App;
