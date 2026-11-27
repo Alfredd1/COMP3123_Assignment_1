@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { getEmployeeById } from '../api/employee';
+import PageLayout from '../components/PageLayout';
 
 function ViewEmployee() {
   const { eid } = useParams();
@@ -25,78 +26,106 @@ function ViewEmployee() {
     loadEmployee();
   }, [eid]);
 
-  if (loading) {
-    return (
-      <div style={{ textAlign: 'center', marginTop: '40px' }}>
-        <p>Loading employee details...</p>
-      </div>
-    );
-  }
-
-  if (error || !employee) {
-    return (
-      <div style={{ textAlign: 'center', marginTop: '40px' }}>
-        <p style={{ color: 'crimson' }}>{error || 'Employee not found.'}</p>
-        <button type="button" onClick={() => navigate('/emp')}>
-          Back to Employees
-        </button>
-      </div>
-    );
-  }
-
-  const fullName =
-    `${employee.first_name || ''} ${employee.last_name || ''}`.trim() ||
-    'Unnamed';
+  const fullName = employee
+    ? `${employee.first_name || ''} ${employee.last_name || ''}`.trim() ||
+      'Unnamed'
+    : '';
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    fullName,
-  )}&background=random`;
-  const formattedDate = employee.date_of_joining
+    fullName || 'Employee',
+  )}&background=A1D2CE&color=50858B&size=256`;
+  const formattedDate = employee?.date_of_joining
     ? new Date(employee.date_of_joining).toLocaleDateString()
     : '-';
+  const formattedSalary =
+    employee?.salary != null
+      ? `$${Number(employee.salary).toLocaleString()}`
+      : '-';
 
   return (
-    <div style={{ textAlign: 'center', marginTop: '40px' }}>
-      <h2>View Employee</h2>
+    <PageLayout title="View Employee" onBack={() => navigate('/emp')}>
+      {loading ? (
+        <div className="py-20 text-center text-sm font-medium text-[#50858B]">
+          Loading employee details...
+        </div>
+      ) : error || !employee ? (
+        <div className="py-16 text-center space-y-4">
+          <p
+            role="alert"
+            className="inline-block text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2"
+          >
+            {error || 'Employee not found.'}
+          </p>
+          <div>
+            <button
+              type="button"
+              onClick={() => navigate('/emp')}
+              className="rounded-lg bg-[#5497A7] hover:bg-[#50858B] text-white font-semibold px-4 py-2 text-sm transition cursor-pointer"
+            >
+              Back to Employees
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="pt-2 pb-8 sm:pt-3 sm:pb-10 px-2 sm:px-6 max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-center gap-12 md:gap-24">
+          <div className="shrink-0">
+            <img
+              src={employee.profile_picture || fallbackAvatar}
+              alt={fullName}
+              className="w-48 h-48 sm:w-56 sm:h-56 rounded-full object-cover border-2 border-[#50858B] bg-[#A1D2CE]/20 shadow-md"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = fallbackAvatar;
+              }}
+            />
+          </div>
 
-      <div>
-        <img
-          src={employee.profile_picture || fallbackAvatar}
-          alt={fullName}
-          width="100"
-          height="100"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = fallbackAvatar;
-          }}
-        />
-      </div>
+          <dl className="w-full md:w-auto max-w-md space-y-3.5 text-sm sm:text-base">
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Name:</dt>
+              <dd className="font-semibold text-[#50858B]">{fullName}</dd>
+            </div>
 
-      <p>
-        <strong>Name:</strong> {fullName}
-      </p>
-      <p>
-        <strong>Position:</strong> {employee.position || '-'}
-      </p>
-      <p>
-        <strong>Department:</strong> {employee.department || '-'}
-      </p>
-      <p>
-        <strong>Email:</strong> {employee.email || '-'}
-      </p>
-      <p>
-        <strong>Salary:</strong>{' '}
-        {employee.salary != null ? `$${employee.salary}` : '-'}
-      </p>
-      <p>
-        <strong>Date of Joining:</strong> {formattedDate}
-      </p>
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Position:</dt>
+              <dd className="text-[#50858B]/90">{employee.position || '-'}</dd>
+            </div>
 
-      <div>
-        <button type="button" onClick={() => navigate('/emp')}>
-          Back
-        </button>
-      </div>
-    </div>
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Department:</dt>
+              <dd className="text-[#50858B]/90">
+                {employee.department || '-'}
+              </dd>
+            </div>
+
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Email:</dt>
+              <dd className="truncate">
+                {employee.email ? (
+                  <a
+                    href={`mailto:${employee.email}`}
+                    className="text-[#5497A7] hover:text-[#50858B] underline underline-offset-2 font-medium transition"
+                  >
+                    {employee.email}
+                  </a>
+                ) : (
+                  '-'
+                )}
+              </dd>
+            </div>
+
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Salary:</dt>
+              <dd className="text-[#50858B]/90">{formattedSalary}</dd>
+            </div>
+
+            <div className="grid grid-cols-[140px_1fr] items-baseline gap-4">
+              <dt className="font-bold text-[#50858B]">Date of Joining:</dt>
+              <dd className="text-[#50858B]/90">{formattedDate}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </PageLayout>
   );
 }
 

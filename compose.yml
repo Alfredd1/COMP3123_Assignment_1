@@ -23,6 +23,19 @@ services:
       retries: 3
       start_period: 10s
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      REACT_APP_API_URL: http://localhost:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+
   mongo:
     image: mongo:7
     ports:
