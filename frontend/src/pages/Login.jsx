@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { loginRequest } from '../api/auth';
 import AuthLayout from '../components/AuthLayout';
+import { useDispatch } from '../store/StoreContext';
+import { setUserToken } from '../store/actions';
 
 function Login() {
+  const dispatch = useDispatch();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [serverError, setServerError] = useState('');

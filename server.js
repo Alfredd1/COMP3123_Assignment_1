@@ -1,11 +1,9 @@
 const dotenv = require('dotenv');
-const mongoose = require('mongoose');
+const connectDB = require('./db');
 
 dotenv.config({ path: `./config.env` });
 
-console.log(process.env.DATABASE_LOCAL);
-mongoose
-  .connect(process.env.DATABASE_LOCAL || process.env.MONGO_URL)
+connectDB()
   .then(() => console.log(`MongoDB Connected successfully.`))
   .catch((err) => {
     console.error(`MongoDB connection failed: ${err.message}`);

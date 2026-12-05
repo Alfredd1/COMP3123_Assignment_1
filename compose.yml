@@ -24,12 +24,13 @@ services:
       start_period: 10s
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        # Empty = same-origin /api, proxied by nginx to the api service.
+        REACT_APP_API_URL: ""
     ports:
-      - "3000:3000"
-    environment:
-      PORT: "3000"
-      REACT_APP_API_URL: http://localhost:3001
+      - "3000:80"
     depends_on:
       api:
         condition: service_healthy
